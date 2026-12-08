@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { translate, SAMPLE_WORDS } from '../data/dictionary.js'
+import { translate } from '../api/translate.js'
 
 function UserBubble({ text }) {
   return (
@@ -9,20 +9,18 @@ function UserBubble({ text }) {
   )
 }
 
-function BotBubble({ glyph, result }) {
+function BotBubble({ glyph, message }) {
   return (
     <div className="msg-row bot">
       <div className="avatar" aria-hidden="true">{glyph}</div>
       <div className="bubble">
-        {result.found ? (
-          <>
-            <div className="bubble-target">{result.target}</div>
-            <div className="bubble-phon">/{result.ipa}/</div>
-          </>
+        {message.error ? (
+          <div className="bubble-note bubble-error">{message.error}</div>
         ) : (
-          <div className="bubble-note">
-            Not in this demo dictionary yet — try one of the words listed below the input.
-          </div>
+          <>
+            <div className="bubble-target">{message.target}</div>
+            {message.ipa && <div className="bubble-phon">/{message.ipa}/</div>}
+          </>
         )}
       </div>
     </div>
@@ -66,9 +64,15 @@ export default function ChatScreen({ language, onBack }) {
     setInput('')
     setLoading(true)
 
-    const result = await translate(word, language.code)
+    let reply
+    try {
+      const { target, ipa } = await translate(word, language.code)
+      reply = { id: crypto.randomUUID(), role: 'bot', target, ipa }
+    } catch (err) {
+      reply = { id: crypto.randomUUID(), role: 'bot', error: err.message }
+    }
 
-    setMessages((m) => [...m, { id: crypto.randomUUID(), role: 'bot', result }])
+    setMessages((m) => [...m, reply])
     setLoading(false)
     inputRef.current?.focus()
   }
@@ -96,7 +100,7 @@ export default function ChatScreen({ language, onBack }) {
           m.role === 'user' ? (
             <UserBubble key={m.id} text={m.text} />
           ) : (
-            <BotBubble key={m.id} glyph={language.glyph} result={m.result} />
+            <BotBubble key={m.id} glyph={language.glyph} message={m} />
           )
         )}
 
@@ -110,14 +114,14 @@ export default function ChatScreen({ language, onBack }) {
           type="text"
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          placeholder="Type a word in English…"
+          placeholder="Type a word…"
+          maxLength={100}
           autoComplete="off"
         />
         <button type="submit" className="translate-btn" disabled={loading || !input.trim()}>
           Translate
         </button>
       </form>
-      <p className="hint">Demo dictionary: {SAMPLE_WORDS.join(', ')}</p>
     </section>
   )
 }

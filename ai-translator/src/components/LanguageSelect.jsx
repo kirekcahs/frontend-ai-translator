@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { LANGUAGES } from '../data/dictionary.js'
+import { LANGUAGES } from '../data/languages.js'
 
 export default function LanguageSelect({ onContinue }) {
   const [selected, setSelected] = useState(LANGUAGES[0].code)

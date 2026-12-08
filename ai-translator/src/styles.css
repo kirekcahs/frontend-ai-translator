@@ -472,3 +472,7 @@ input:focus-visible,
     animation: none;
   }
 }
+
+.bubble-error {
+  color: var(--accent);
+}
